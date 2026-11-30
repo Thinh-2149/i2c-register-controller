@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>I²C Register Controller</title>
+<style>:root{font:16px/1.5 "Segoe UI",system-ui,sans-serif;--mono:Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button,a,input,select,summary{-webkit-tap-highlight-color:transparent}a{color:inherit}button,select{cursor:pointer}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #1670bf;outline-offset:3px}button:disabled{cursor:default;opacity:.54}
+.lab{color-scheme:light;--accent:#17613e;--ink:#17291f;--hint:#4b6355;--surface:#fbfcf8;--soft:#eef4ed;--edge:#c6d5c8;color:var(--ink);background:var(--surface);border:1px solid var(--edge);border-top:4px solid var(--accent);min-width:0;padding:clamp(14px,2.5vw,28px);box-shadow:0 8px 28px #1b382111}
+.lab.theme-jade{--accent:#166847;--surface:#fbfdf7;--soft:#eaf4e9;--edge:#bfd3c4}.lab.theme-blue{--accent:#244f99;--surface:#f9fbff;--soft:#e8effb;--edge:#bac9e2;--ink:#18243c;--hint:#42506a}.lab.theme-violet{--accent:#64419a;--surface:#fbf9ff;--soft:#f0eafd;--edge:#d1c2e7;--ink:#2b2141;--hint:#554768}.lab.theme-amber{--accent:#805009;--surface:#fffdf7;--soft:#f8eed8;--edge:#dcc9a3;--ink:#352819;--hint:#61523d}.lab.theme-aqua{--accent:#126273;--surface:#f5fcfd;--soft:#dceff2;--edge:#b5d6da;--ink:#193941;--hint:#3e5d62}.lab.theme-coral{--accent:#9a4233;--surface:#fffaf7;--soft:#f7e9e2;--edge:#e0c4bc;--ink:#402521;--hint:#654b45}.lab.theme-night{color-scheme:dark;--accent:#acebb3;--surface:#172825;--soft:#223a35;--edge:#45665a;--ink:#eff8ec;--hint:#c1d9cc}.lab.theme-night button.primary{color:#10271d}.lab.theme-night :focus-visible{outline-color:#ffe295}
+.presets,.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.presets{padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--edge);align-items:center}.presets>span{width:100%;color:var(--hint);font-size:.86rem;font-weight:700}.controls label{display:grid;gap:4px;font-size:.86rem;line-height:1.2;color:var(--hint);font-weight:650;min-width:0}.controls label:has(input[type=range]){flex:1 1 180px}.controls input[type=range]{width:100%;accent-color:var(--accent);padding:0}.controls label:has(input[type=range])+label{flex:1 1 138px}.controls select{max-width:100%}button,select,input[type=number]{min-height:39px;border-radius:5px;border:1px solid var(--edge);color:var(--ink);background:var(--surface);padding:7px 10px}input[type=number]{width:100%;min-width:55px;max-width:106px;font-family:var(--mono)}button{font-size:.88rem;line-height:1.24;font-weight:620}button:hover:not(:disabled),button[aria-pressed=true]{background:var(--soft);border-color:var(--accent)}button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.primary:hover:not(:disabled){filter:brightness(.87);background:var(--accent)}button.quiet{background:transparent;flex:none}.presets button{background:var(--soft)}
+.panel{padding:13px;min-width:0;border:1px solid var(--edge);border-radius:7px;background:var(--soft)}.panel h2{font-size:.94rem;line-height:1.2;margin:0 0 10px;text-transform:uppercase;letter-spacing:.028em;color:var(--accent)}.panel p,.hint{margin:9px 0 0}.hint,.muted{color:var(--hint);font-size:.86rem}.grid2,.grid3,.metrics,.pile{display:grid;gap:10px;min-width:0}.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3,.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.metrics{margin-top:10px}.stat{min-width:0;background:var(--soft);border-left:3px solid var(--accent);padding:8px 10px;display:grid;align-content:start;gap:3px}.stat span,.stat small{color:var(--hint);font-size:.8rem;line-height:1.3}.stat strong{font:700 clamp(.95rem,2vw,1.35rem)/1.2 var(--mono);overflow-wrap:anywhere}.status{display:inline-block;color:var(--accent);background:var(--soft);padding:3px 7px;border:1px solid var(--edge);border-radius:4px;font:700 .8rem/1.25 var(--mono)}.status.good{color:#116124;background:#e5f9e4;border-color:#90bd94}.status.warn{color:#6c440b;background:#fff0c5;border-color:#d9bc80}.status.bad{color:#9a3023;background:#ffebe6;border-color:#dba49a}.mono,code{font-family:var(--mono)}
+.table-wrap{max-width:100%;overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:.88rem}td,th{padding:6px 7px;border-bottom:1px solid var(--edge)}th{color:var(--hint);font-size:.8rem}td input[type=number]{min-height:36px;padding:4px 6px}.memory-grid,.address-grid,.bit-grid{display:grid;gap:5px}.memory-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.memory-grid button,.address-grid button,.bit-grid button{font:700 .82rem var(--mono);padding:5px 2px}.memory-grid button span{display:block;color:var(--hint);font-size:.72rem}.bit-grid{grid-template-columns:repeat(7,minmax(0,1fr));margin-top:8px}.bit-grid button small{display:block;font:normal .7rem var(--mono);color:var(--hint)}.bit-grid .fault{background:#c8493766;border-color:#e08373}.ecc-layout{display:grid;grid-template-columns:1fr 1.25fr;gap:10px}
+.timeline{position:relative;height:89px;margin:13px 3px 12px;border-bottom:2px solid var(--edge);background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),var(--edge) calc(10% - 1px) 10%)}.timeline i{position:absolute;bottom:0;height:100%;border-left:2px solid var(--accent)}.timeline i[data-type=event]{height:76%;border-left:2px dashed #966446}.timeline i[data-type=compare]{height:55%;border-left:2px dotted #418459}.timeline i span{position:absolute;top:0;left:0;transform:translateX(-50%);background:var(--surface);border:1px solid var(--edge);border-radius:3px;padding:2px 4px;font:.75rem var(--mono);white-space:nowrap}.timeline i:first-child span{transform:translateX(-7%)}.timeline i:last-child span{transform:translateX(-95%)}.log{margin:8px 0 0;padding-left:21px;color:var(--ink);font-size:.88rem}.log li{padding:3px 0}.command-list{padding:0;margin:0 0 9px;list-style:none}.command-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--edge);padding:5px;font-family:var(--mono);font-size:.86rem}.command-list button{min-height:32px}
+.packet{display:flex;align-items:stretch;flex-wrap:wrap;gap:5px;margin:8px 0}.packet button{flex:1 0 100px;display:grid;gap:4px;text-align:left;font-family:var(--mono)}.packet button small{font-size:.73rem;color:var(--hint)}.scope{background:#172c32;color:#caf8ee;border-radius:7px;padding:8px 10px;font-family:var(--mono);min-width:0}.scope svg{display:block;width:100%;height:auto;min-height:108px}.scope text{fill:#caf8ee;font:15px var(--mono)}.scope .signal{stroke:#aef2c8;stroke-width:2;fill:none}.scope .guide{stroke:#607a7a;stroke-width:1;stroke-dasharray:3 4}.lane{padding:12px;border-left:4px solid var(--accent);background:var(--soft)}.lane h3{margin:0 0 8px;font-size:1rem}.slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;padding:9px 0}.slots span{border:1px dashed var(--edge);min-height:35px;display:grid;place-items:center;font:.78rem var(--mono)}.slots span.filled{background:var(--soft);border-style:solid;border-color:var(--accent);font-weight:700}.fifo-view{display:grid;gap:8px;margin:9px 0}
+.video-view{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:11px;align-items:start}.raster{display:block;width:100%;height:auto;image-rendering:pixelated;aspect-ratio:4/3;background:#101b2a;border:3px solid var(--edge);border-radius:5px;cursor:crosshair}.tile-buttons{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}.tile-buttons button{min-height:29px;padding:1px;font-family:var(--mono);font-size:.75rem}.tile-buttons button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px}.address-grid{grid-template-columns:repeat(8,minmax(0,1fr))}.cache-line{display:grid;grid-template-columns:auto 1fr;gap:6px;margin:5px 0;padding:6px 8px;border:1px solid var(--edge);font:.84rem var(--mono);border-radius:3px}.cache-line.active{border:2px solid var(--accent);padding:5px 7px}
+.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.stage{padding:10px 7px;border-top:4px solid var(--accent);background:var(--soft);min-width:0}.stage span{display:block;color:var(--hint);font-size:.82rem}.stage b{display:block;margin-top:5px;font:.87rem var(--mono);overflow-wrap:anywhere}.program td{font-family:var(--mono)}.program tr.current{background:var(--soft);font-weight:700}.station{padding:10px 8px;border-top:4px solid var(--accent);background:var(--soft);text-align:center}.station b,.station span{display:block}.station span{font:.83rem/1.35 var(--mono);overflow-wrap:anywhere}.dataflow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}.serial{min-height:92px;margin:0;background:#0f2720;color:#bbf4cd;padding:9px 11px;white-space:pre-wrap;font:.83rem/1.5 var(--mono);border-radius:5px;overflow-wrap:anywhere}
+.lab-footer{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:16px;border-top:1px solid var(--edge);padding-top:11px;font-size:.88rem;color:var(--hint)}
+@media(max-width:845px){.ecc-layout,.video-view{grid-template-columns:1fr}.raster{max-width:500px}}
+@media(max-width:620px){.lab{padding:11px}.panel{padding:9px}.presets{margin-bottom:10px;padding-bottom:9px}.grid2{grid-template-columns:1fr}.lab-footer{align-items:flex-start}.timeline i span{font-size:.65rem}.controls>*{max-width:100%}.address-grid{gap:3px}.address-grid button{font-size:.73rem}.scope text{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+:root {
+  color-scheme: dark;
+  --shell-base: #0b1214;
+  --shell-panel: #121d20;
+  --shell-edge: #324648;
+  --shell-text: #eef3ef;
+  --shell-dim: #b4c6c4;
+  --shell-mint: #88f2c9;
+  --shell-copper: #e8ae85;
+  background: var(--shell-base);
+}
+
+body {
+  min-height: 100vh;
+  background: radial-gradient(ellipse 45rem 30rem at 82% -6rem, #172d29, transparent), var(--shell-base);
+  color: var(--shell-text);
+}
+
+.preview-shell { width: min(calc(100% - 3rem), 76.5rem); margin-inline: auto; }
+.preview-topbar { background: #0b1214; border-bottom: 1px solid var(--shell-edge); }
+.preview-identity { min-height: 4.2rem; display: flex; gap: .7rem; align-items: center; justify-content: space-between; }
+.preview-brand { display: flex; align-items: center; gap: .65rem; font-weight: 700; line-height: 1.2; }
+.preview-monogram {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2rem;
+  height: 2rem;
+  border: 1px solid #40735f;
+  border-radius: .45rem;
+  font: 700 1rem var(--mono);
+  background: #16302a;
+  color: var(--shell-mint);
+}
+.preview-state { color: var(--shell-dim); font: .77rem/1.4 var(--mono); text-align: right; }
+.preview-state span, .preview-kicker span { color: #849c97; padding-inline: .12em; }
+.preview-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 1.25rem;
+  padding: 2.75rem 0 1.75rem;
+  border-bottom: 1px solid var(--shell-edge);
+}
+.preview-hero > div { min-width: 0; }
+.preview-kicker { margin: 0; color: var(--shell-copper); font: .78rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: .07em; }
+.preview-hero h1 {
+  margin: .45rem 0 .65rem;
+  color: var(--shell-text);
+  font-size: clamp(2.35rem, 5.6vw, 4.95rem);
+  line-height: 1.02;
+  letter-spacing: -.058em;
+  overflow-wrap: anywhere;
+}
+.preview-hero h1:focus { outline: none; }
+.preview-hero h1 em { color: var(--shell-mint); font-style: normal; }
+.preview-lede { margin: 0; max-width: 61ch; color: var(--shell-dim); font-size: clamp(.96rem, 1.35vw, 1.1rem); }
+.preview-specs { list-style: none; margin: 0; padding: 0; display: flex; gap: .45rem; flex-wrap: wrap; }
+.preview-specs li {
+  border: 1px solid var(--shell-edge);
+  border-radius: .36rem;
+  background: var(--shell-base);
+  padding: .43rem .55rem;
+  color: var(--shell-text);
+  font: .76rem/1.35 var(--mono);
+}
+.page-footer { padding: .9rem 0 1.5rem; color: var(--shell-dim); font-size: .85rem; }
+
+.preview-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; margin-top: 1rem; min-width: 0; }
+.project-picker { min-width: 0; }
+.project-picker h2 { margin: 0 0 .55rem; color: var(--shell-text); font-size: .92rem; line-height: 1.25; }
+.project-picker a { min-width: 0; text-decoration: none; line-height: 1.27; }
+.project-picker a:focus-visible { outline: 2px solid var(--shell-mint); outline-offset: 2px; z-index: 1; }
+.project-picker small { color: var(--shell-dim); font-size: .78rem; }
+
+.circuit-sockets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; }
+.circuit-sockets a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .65rem;
+  min-height: 4.75rem;
+  padding: .6rem;
+  border: 1px solid var(--shell-edge);
+  border-radius: .55rem;
+  background: var(--shell-panel);
+  color: var(--shell-text);
+}
+.socket-mark {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  aspect-ratio: 1;
+  border: 1px solid #526968;
+  border-radius: .32rem;
+  background: #0c171a;
+  color: #c0d6d0;
+  font: 700 .83rem var(--mono);
+}
+.socket-text { display: grid; gap: .2rem; overflow-wrap: anywhere; }
+.circuit-sockets a:hover { background: #1b2c2b; }
+.circuit-sockets a[aria-current] { border-color: #71ba9d; background: #1a3630; color: var(--shell-mint); }
+.circuit-sockets a[aria-current] .socket-mark { background: var(--shell-mint); color: #102820; border-color: var(--shell-mint); }
+
+.channel-switch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid #395b64;
+  border-radius: .48rem;
+  background: #101b21;
+}
+.channel-switch a {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: .32rem;
+  min-height: 4.6rem;
+  padding: .65rem .8rem;
+  border-bottom: .2rem solid transparent;
+  border-radius: .35rem;
+  color: #edf6f7;
+  overflow-wrap: anywhere;
+}
+.channel-switch a + a { border-left: 1px solid #395b64; }
+.channel-id { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; color: #b3d4dd; font: .73rem/1.25 var(--mono); }
+.channel-trace {
+  display: block;
+  flex: 0 0 1.35rem;
+  height: .6rem;
+  color: #88b6c5;
+  background: currentColor;
+  clip-path: polygon(0 65%, 24% 65%, 24% 15%, 60% 15%, 60% 65%, 100% 65%, 100% 84%, 51% 84%, 51% 34%, 33% 34%, 33% 84%, 0 84%);
+}
+.channel-switch a:hover { background: #192d36; }
+.channel-switch a[aria-current] { background: #1a3440; border-bottom-color: #8eddef; }
+.channel-switch a[aria-current] .channel-id, .channel-switch a[aria-current] .channel-trace { color: #a4e9f5; }
+
+.system-layout { grid-template-columns: minmax(0, 1fr) minmax(13rem, 16rem); align-items: start; }
+.system-layout .lab { grid-area: 1 / 1; }
+.system-picker {
+  grid-area: 1 / 2;
+  border: 1px solid var(--shell-edge);
+  border-top-color: #916e54;
+  border-radius: .55rem;
+  padding: .78rem;
+  background: #141d20;
+}
+.system-picker ul { position: relative; list-style: none; margin: 0; padding: 0; }
+.system-picker ul::before { content: ''; position: absolute; left: .56rem; top: .75rem; bottom: 1.6rem; border-left: 1px solid #856c59; }
+.system-picker li + li { margin-top: .18rem; }
+.system-picker a {
+  position: relative;
+  display: grid;
+  gap: .18rem;
+  padding: .44rem .45rem .48rem 1.5rem;
+  border-radius: .35rem;
+  color: var(--shell-text);
+}
+.system-picker small { font: .74rem/1.25 var(--mono); color: #e0c0a8; }
+.index-node {
+  position: absolute;
+  left: .34rem;
+  top: .66rem;
+  width: .47rem;
+  aspect-ratio: 1;
+  border: 1px solid #c49876;
+  border-radius: 50%;
+  background: #141d20;
+}
+.system-picker a:hover { background: #282a29; }
+.system-picker a[aria-current] { background: #373027; color: #ffead8; }
+.system-picker a[aria-current] .index-node { background: var(--shell-copper); border-color: var(--shell-copper); }
+
+@media (max-width: 880px) {
+  .preview-hero { flex-direction: column; align-items: start; gap: .75rem; }
+  .circuit-sockets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 680px) {
+  .system-layout { grid-template-columns: minmax(0, 1fr); }
+  .system-picker { grid-area: auto; }
+  .system-layout .lab { grid-area: auto; }
+}
+
+@media (max-width: 480px) {
+  .preview-shell { width: calc(100% - 1.5rem); }
+  .preview-identity { min-height: 3.5rem; }
+  .preview-brand { gap: .45rem; font-size: .94rem; }
+  .preview-state { font-size: .69rem; }
+  .preview-hero { padding: 1.5rem 0 1rem; }
+  .preview-hero h1 { font-size: clamp(2.1rem, 9vw, 2.55rem); }
+  .preview-kicker { font-size: .71rem; }
+  .circuit-sockets a { grid-template-columns: 1fr; align-content: start; gap: .3rem; padding: .55rem; }
+  .socket-mark { width: 1.72rem; font-size: .72rem; }
+  .socket-text strong, .channel-switch strong { font-size: .87rem; }
+  .channel-switch a { padding-inline: .43rem; }
+  .channel-id { font-size: .68rem; }
+}
+
+.gallery-app {
+  --shell-base: var(--demo-base);
+  --shell-panel: color-mix(in srgb, var(--demo-base) 89%, white);
+  --shell-edge: color-mix(in srgb, var(--demo-base) 68%, var(--demo-accent));
+  --shell-dim: #d3dcda;
+  --shell-mint: var(--demo-accent);
+  --shell-copper: var(--demo-accent);
+  min-height: 100vh;
+  background: radial-gradient(ellipse 52rem 32rem at 87% -3rem, var(--demo-glow), transparent), var(--demo-base);
+}
+
+.gallery-app .preview-topbar { background: var(--demo-base); }
+.gallery-app .preview-monogram {
+  color: var(--demo-accent);
+  border-color: var(--shell-edge);
+  background: var(--shell-panel);
+}
+.gallery-app .preview-kicker span { color: var(--shell-dim); }
+.gallery-app .preview-specs li { background: var(--demo-base); }
+
+.gallery-picker { margin: 1rem 0; }
+.gallery-picker h2 { margin: 0 0 .55rem; font-size: .95rem; }
+.gallery-picker ul {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .45rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.gallery-picker li { min-width: 0; }
+.gallery-picker a {
+  display: grid;
+  grid-template-columns: .65rem minmax(0, 1fr);
+  align-items: center;
+  gap: .5rem;
+  height: 100%;
+  min-height: 3.4rem;
+  padding: .45rem .55rem;
+  border: 1px solid var(--shell-edge);
+  border-radius: .42rem;
+  background: var(--shell-panel);
+  color: var(--shell-text);
+  text-decoration: none;
+}
+.gallery-picker a:hover, .gallery-picker a[aria-current] {
+  background: color-mix(in srgb, var(--demo-base) 81%, var(--swatch));
+  border-color: var(--swatch);
+}
+.gallery-picker a[aria-current] .gallery-card-text strong { color: var(--swatch); }
+.gallery-picker a:focus-visible { outline: 2px solid var(--swatch); outline-offset: 2px; }
+.gallery-swatch { width: .65rem; aspect-ratio: 1; background: var(--swatch); border-radius: .16rem; }
+.gallery-card-text { display: grid; gap: .16rem; line-height: 1.22; overflow-wrap: anywhere; }
+.gallery-card-text strong { font-size: .85rem; }
+.gallery-card-text small { color: var(--shell-dim); font: .72rem/1.26 var(--mono); }
+
+.gallery-app .lab {
+  --accent: var(--demo-control);
+  --ink: var(--demo-ink);
+  --hint: var(--demo-text);
+  --surface: var(--demo-surface);
+  --soft: var(--demo-soft);
+  --edge: var(--demo-edge);
+  border-top-color: var(--demo-accent);
+  border-radius: .48rem;
+  box-shadow: 0 12px 32px #0004;
+}
+.gallery-app .lab :focus-visible { outline-color: var(--demo-control); }
+.gallery-dark-workbench .lab button.primary { color: var(--demo-base); }
+.gallery-app .scope, .gallery-app .serial { background: var(--demo-base); color: var(--demo-accent); }
+.gallery-app .scope .signal { stroke: var(--demo-accent); }
+.gallery-app .scope text { fill: var(--shell-text); }
+.gallery-app .scope .guide { stroke: var(--shell-edge); }
+
+@media (max-width: 930px) {
+  .gallery-picker ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 570px) {
+  .gallery-picker ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gallery-picker a { padding-inline: .42rem; }
+}
+@media (forced-colors: active) {
+  .gallery-picker a[aria-current] { border: 2px solid Highlight; }
+}
+
+.rtl-record{margin-top:1rem;padding:.7rem .9rem;background:var(--shell-panel);border:1px solid var(--shell-edge);border-radius:.48rem}
+.rtl-record h2{font-size:1rem}.rtl-record p{color:var(--shell-dim);font-size:.87rem}
+.rtl-record th,.rtl-record td{border-color:var(--shell-edge)}.rtl-record th{color:var(--shell-dim)}
+.rtl-record summary{cursor:pointer;font-weight:700}.page-footer a{color:var(--shell-mint)}
+.preview-hero{margin-bottom:1rem}
+</style></head>
+<body><div id="app"></div><script>
+const i2cTarget = 0x48;
+function i2cTransfer(s){
+  const list=[];
+  const add=(label,value,detail,kind='byte')=>list.push({label,value,detail,kind});
+  const byte=(label,n,detail)=>add(label,hex(n),detail,'byte');
+  const ack=(accepted,detail)=>add(accepted?'ACK':'NACK',accepted?'0':'1',detail,'ack');
+  const done=()=>add('STOP','P','Controller releases SDA while SCL is high.','stop');
+  add('START','S','Controller pulls SDA low while SCL is high.','start');
+  byte('Address + W',s.address<<1,'Seven-bit device address followed by W = 0.');
+  if(s.address!==i2cTarget){ack(false,'No target pulls SDA low. The controller ends the transfer.');done();return list;}
+  ack(true,'The target pulls SDA low on the ninth clock.');
+  byte('Register',s.reg,'The controller selects a register inside the target.');
+  ack(true,'The target acknowledges the register number.');
+  if(s.mode==='write'){
+    byte('Write data',s.value,'The controller sends one data byte.');ack(true,'The target accepts the data byte.');
+  } else {
+    add('Repeated START','Sr','The controller issues another START before a STOP.','start');
+    byte('Address + R',(s.address<<1)|1,'Seven-bit device address followed by R = 1.');
+    ack(true,'The target accepts the read address.');
+    byte('Read data',s.memory[s.reg],'The target supplies one data byte.');
+    ack(false,'The controller leaves SDA high to end the one-byte read.');
+  }
+  done();return list;
+}
+function scopePath(levels,lo,hi){return levels.map(([x,level],i)=>`${i?'L':'M'} ${x} ${level?hi:lo}`).join(' ');}
+function transferScope(f){
+  if(!f)return '<p class="muted">Run a transfer and select a decoded field.</p>';
+  let clock=[],data=[];
+  if(f.kind==='start'||f.kind==='stop'){
+    clock=[[65,1],[480,1]];
+    const initial=f.kind==='start'?1:0;
+    data=[[65,initial],[275,initial],[275,1-initial],[480,1-initial]];
+  }else{
+    const values=f.kind==='byte'?bits(parseInt(f.value,16),8).split('').map(Number):[Number(f.value)];
+    const width=410/values.length;
+    let prior=values[0];
+    values.forEach((value,i)=>{const x=66+width*i;clock.push([x,0],[x+width*.25,0],[x+width*.25,1],[x+width*.75,1],[x+width*.75,0],[x+width,0]);data.push([x,prior],[x,value],[x+width,value]);prior=value;});
+  }
+  return `<div class="scope"><svg viewBox="0 0 500 109" role="img" aria-label="SCL and SDA waveform for ${f.label}"><text x="4" y="30">SCL</text><text x="4" y="78">SDA</text><line class="guide" x1="60" y1="47" x2="484" y2="47"/><line class="guide" x1="60" y1="96" x2="484" y2="96"/><path class="signal" d="${scopePath(clock,39,14)}"/><path class="signal" d="${scopePath(data,87,62)}"/></svg></div><p class="hint">${f.detail}</p>`;
+}
+const i2c={
+  id:'i2c-register-controller',title:'I²C Register Controller',topic:'Serial bus decoding',theme:'theme-aqua',
+  summary:'Read or write a simulated target at 0x48 and inspect the SDA/SCL timing by field.',
+  create:()=>({address:i2cTarget,reg:2,value:165,mode:'write',memory:seq(16).map(i=>i===2?90:i*11),fields:[],selected:0}),
+  change(s,key,v){const prop=key.slice(4);s[prop]=prop==='mode'?v:int(v,0,{address:127,reg:15,value:255}[prop]);},
+  act(s,action){
+    if(action.startsWith('segment')){s.selected=Number(action.slice(7));s.message='Inspecting '+s.fields[s.selected].label+'.';return;}
+    if(action.startsWith('preset')){const p=Number(action.slice(6));s.address=p===2?0x49:0x48;s.reg=2;s.value=165;s.mode=p===1?'read':'write';}
+    s.fields=i2cTransfer(s);s.selected=s.address!==i2cTarget?2:s.mode==='read'?5:1;
+    if(s.address===i2cTarget && s.mode==='write')s.memory[s.reg]=s.value;
+    s.message=s.address!==i2cTarget?'Address NACK. The transfer ended at STOP.':s.mode==='read'?'Read '+hex(s.memory[s.reg])+' from register '+hex(s.reg)+'.':'Wrote '+hex(s.value)+' to register '+hex(s.reg)+'.';
+  },
+  view(s){return presets('Write a register','Read with repeated START','Address NACK')+section('Transfer controls',group(select('i2c-mode','Operation',s.mode,[['write','Write'],['read','Read']]),field('i2c-address','7-bit address · '+hex(s.address),s.address,0,127),field('i2c-reg','Register',s.reg,0,15),field('i2c-value','Write byte',s.value,0,255),btn('transfer','Run transfer','primary')))+`<div style="margin-top:10px">${section('Decoded packet',`<div class="packet">${rows(s.fields,(f,i)=>`<button type="button" aria-pressed="${i===s.selected}" data-act="segment${i}"><small>${f.label}</small>${f.value}</button>`)}</div>`+transferScope(s.fields[s.selected]))}</div>`;},
+};
+
+const toGray = n => n^(n>>1);
+const full = s => toGray(s.wptr)===(s.rSync[1]^12);
+const empty = s => toGray(s.rptr)===s.wSync[1];
+function fifoTick(s){
+  s.t++;const w=s.t%s.wPeriod===0;const r=s.t%s.rPeriod===0;
+  const oldW=toGray(s.wptr);const oldR=toGray(s.rptr);
+  const canWrite=!full(s);const canRead=!empty(s);const events=[];
+  if(r){
+    if(canRead){const index=s.rptr&7;const byte=s.cells[index];s.cells[index]=null;s.rptr=(s.rptr+1)&15;s.received.push(byte);events.push('read '+hex(byte));}
+    else events.push('read held (empty)');
+    s.wSync=[oldW,s.wSync[0]];
+  }
+  if(w){
+    if(s.source && canWrite){const index=s.wptr&7;const byte=s.nextByte;s.cells[index]=byte;s.wptr=(s.wptr+1)&15;s.sent.push(byte);s.nextByte=(s.nextByte+1)&255;events.push('wrote '+hex(byte));}
+    if(s.source && !canWrite)events.push('write held (full)');
+    s.rSync=[oldR,s.rSync[0]];
+  }
+  if(events.length)s.events.push(`Tick ${s.t}: ${events.join(' · ')}`);
+}
+const fifo={
+  id:'dual-clock-fifo',title:'Dual-Clock FIFO',topic:'Clock-domain crossing',theme:'theme-blue',
+  summary:'Run independently paced read and write clocks. Inspect the local and synchronized Gray pointers on each side.',
+  create:()=>({t:0,wPeriod:2,rPeriod:3,wptr:0,rptr:0,wSync:[0,0],rSync:[0,0],cells:seq(8).map(()=>null),nextByte:32,sent:[],received:[],events:[],source:true}),
+  change(s,key,value){s[key==='write-period'?'wPeriod':'rPeriod']=int(value,1,8);s.message='Clock period updated.';},
+  act(s,action){
+    if(action==='pause'){s.source=!s.source;s.message=s.source?'Source is sending bytes.':'Source paused; read clock keeps running.';return;}
+    let ticks=action==='burst'?16:1;
+    if(action.startsWith('preset')){const p=Number(action.slice(6));Object.assign(s,fifo.create());[s.wPeriod,s.rPeriod,ticks]=[[1,6,21],[5,1,20],[1,2,45]][p];}
+    for(let i=0;i<ticks;i++)fifoTick(s);
+    s.message=`Tick ${s.t} · ${s.received.length} bytes read in FIFO order.`;
+  },
+  view(s){const lane=(label,ptr,remote,title,value)=>`<div class="lane"><h3>${label}</h3><span class="mono">Local pointer ${ptr} / Gray ${bits(toGray(ptr),4)}</span><br><span class="mono">Remote Gray seen here ${bits(remote,4)}</span><div style="margin-top:5px">${status(title+(value?' asserted':' clear'),value?'warn':'good')}</div></div>`;
+    return presets('Fill the queue','Read faster than write','Wrap both pointers')+group(field('write-period','Write edge every (ticks)',s.wPeriod,1,8),field('read-period','Read edge every (ticks)',s.rPeriod,1,8),btn('clock','Advance one tick','primary'),btn('burst','Advance 16 ticks'),btn('pause',s.source?'Pause source':'Resume source'))+`<div class="fifo-view">${lane('Write domain',s.wptr,s.rSync[1],'FULL',full(s))}<div class="slots" aria-label="Physical memory slots">${s.cells.map((byte,i)=>`<span title="Slot ${i}" class="${byte===null?'':'filled'}">${byte===null?'·':hex(byte).slice(2)}</span>`).join('')}</div>${lane('Read domain',s.rptr,s.wSync[1],'EMPTY',empty(s))}</div><div class="metrics">${stat('Tick',s.t)}${stat('Written',s.sent.length)}${stat('Read',s.received.length)}</div><ol class="log">${rows(s.events.slice(-6),e=>`<li>${e}</li>`,'Advance time to see accepted or held transfers.')}</ol>`;
+  },
+};
+
+const tileLabels=['Blank','Checker','Diamond','Stripes','Cross'];
+const tileColors=['#233843','#27705b','#a9672c','#2d5a92','#9d4c66'];
+const tileColor=(p,x,y)=>{const pattern=[false,((x>>1)+(y>>1))%2===0,Math.abs(x-3.5)+Math.abs(y-3.5)<4,(x+y)%4<2,x===y||x+y===7][p];return pattern?['#131f2b','#73e1ab','#ffbb6b','#80bbff','#ffa1c0'][p]:'#142333';};
+const cellIndex=(x,y)=>Math.floor(y/80)*8+Math.floor(x/80);
+const initialTiles=()=>seq(48).map(i=>i<8?3:(i%8===0||i%8===7)?1:i===20||i===27?4:i===19||i===28?2:0);
+const video={
+  id:'tile-video-controller',title:'Tile Video Controller',topic:'Raster and tile memory',theme:'theme-coral',
+  summary:'Edit the tile memory, probe a pixel and move the raster through visible lines and blanking.',
+  create:()=>({tiles:initialTiles(),brush:2,mode:'inspect',x:270,y:210,sx:0,sy:0}),
+  change(s,key,value){const p=key.slice(6);s[p]=p==='mode'?value:int(value,0,p==='x'?639:479);},
+  act(s,action){
+    if(action.startsWith('tile')){const i=Number(action.slice(4));s.x=i%8*80+40;s.y=Math.floor(i/8)*80+40;if(s.mode==='paint')s.tiles[i]=s.brush;}
+    if(action.startsWith('brush'))s.brush=Number(action.slice(5));
+    if(action==='paint')s.tiles[cellIndex(s.x,s.y)]=s.brush;
+    if(action==='pixel'){s.sx++;if(s.sx===800){s.sx=0;s.sy=(s.sy+1)%525;}}
+    if(action==='line'){s.sx=0;s.sy=(s.sy+1)%525;}
+    if(action==='frame'){s.sx=0;s.sy=0;}
+    if(action==='preset0'){s.tiles=seq(48).map(i=>(i+Math.floor(i/8))%2?1:2);s.sx=0;s.sy=120;}
+    if(action==='preset1'){s.sx=639;s.sy=479;s.x=639;s.y=479;}
+    if(action==='preset2'){s.sx=660;s.sy=490;}
+    s.message=`Scan (${s.sx}, ${s.sy}) · ${s.sx<640&&s.sy<480?'active video':'blanking'}.`;
+  },
+  view(s){const i=cellIndex(s.x,s.y);const p=s.tiles[i];const localX=Math.floor(s.x%80/10);const localY=Math.floor(s.y%80/10);
+    return presets('Checkerboard frame','Last visible pixel','Sync during blanking')+`<div class="video-view">${section('Raster and pixel probe',`<canvas id="raster" class="raster" width="640" height="480" aria-label="Tile frame. Use the pixel coordinate fields to probe with a keyboard."></canvas>`+group(select('video-mode','Canvas action',s.mode,[['inspect','Probe pixel'],['paint','Paint tile']]),field('video-x','Pixel X',s.x,0,639),field('video-y','Pixel Y',s.y,0,479),btn('paint','Paint selected tile'))+`<p class="hint">Pixel (${s.x}, ${s.y}) · address ${hex(i)} · ${tileLabels[p]} ROM sample (${localX}, ${localY}).</p>`)}${section('8 × 6 tile memory',`<div class="tile-buttons">${s.tiles.map((pattern,j)=>`<button type="button" aria-pressed="${j===i}" data-act="tile${j}" title="${tileLabels[pattern]}" aria-label="Tile ${j}, ${tileLabels[pattern]}" style="background:${tileColors[pattern]};color:white">${pattern}</button>`).join('')}</div><p class="hint">Choose a brush</p>`+group(...tileLabels.map((label,j)=>picked('brush'+j,label,j===s.brush))))}</div><div class="metrics">${stat('Raster position',s.sx+', '+s.sy)}${stat('Video',s.sx<640&&s.sy<480?'Active':'Blanking')}${stat('HSYNC / VSYNC',`${s.sx>=656&&s.sx<752?0:1} / ${s.sy>=490&&s.sy<492?0:1}`)}</div><div style="margin-top:10px">${group(btn('pixel','Step pixel','primary'),btn('line','Next scanline'),btn('frame','Restart frame'))}</div>`;
+  },
+  paint(s){
+    const canvas=document.querySelector('#raster');const ctx=canvas.getContext('2d');
+    s.tiles.forEach((p,i)=>{const x0=i%8*80,y0=Math.floor(i/8)*80;for(let y=0;y<8;y++)for(let x=0;x<8;x++){ctx.fillStyle=tileColor(p,x,y);ctx.fillRect(x0+x*10,y0+y*10,10,10);}ctx.strokeStyle='#6b819573';ctx.strokeRect(x0+.5,y0+.5,79,79);});
+    if(s.sy<480){ctx.fillStyle='#f2dd72';ctx.fillRect(0,s.sy,640,2);}
+    ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.strokeRect(Math.floor(s.x/80)*80+2,Math.floor(s.y/80)*80+2,76,76);ctx.strokeRect(s.x-4,s.y-4,8,8);
+    canvas.addEventListener('click',e=>{const rect=canvas.getBoundingClientRect();s.x=int((e.clientX-rect.left)*640/rect.width,0,639);s.y=int((e.clientY-rect.top)*480/rect.height,0,479);if(s.mode==='paint')s.tiles[cellIndex(s.x,s.y)]=s.brush;s.message=s.mode==='paint'?'Tile painted.':'Pixel probed.';render();});
+  },
+};
+const labs = [i2c];
+const RTL_TRACE = null;
+function renderRecordedTrace() {
+  if (!RTL_TRACE) return '<section class="rtl-record"><h2>RTL testbench samples</h2><p>Run the verification workflow or build locally to include recorded samples.</p></section>';
+  const labels = ['Time (VCD ticks)', ...RTL_TRACE.signals];
+  return `<section class="rtl-record"><details><summary>Inspect recorded RTL samples</summary><p>Showing ${RTL_TRACE.rows.length} of ${RTL_TRACE.total} value changes. Signal values are binary.</p>${table(labels, RTL_TRACE.rows, 'mono')}</details></section>`;
+}
+const galleryName = labs[0].title;
+const look = (title, specs, palette, colors) => ({title, specs, palette, colors});
+const catalogue = {
+  'fixed-point-mac': look(['Fixed-Point', 'MAC'], ['4 operand pairs', '8-bit output'], 'Jade',
+    {accent:'#80efba', base:'#0b1b16', glow:'#194a36', surface:'#f1fbf4', soft:'#def2e5', edge:'#94bdab', ink:'#173429', text:'#40594c', control:'#145a43'}),
+  'secded-memory': look(['SECDED', 'Memory'], ['16 addresses', '13-bit codeword'], 'Copper',
+    {accent:'#ffb58a', base:'#23140f', glow:'#6a3824', surface:'#2c1e17', soft:'#402a1c', edge:'#825842', ink:'#fff1e6', text:'#eac8b3', control:'#ffb58a', dark:true}),
+  'capture-compare-timer': look(['Capture/Compare', 'Timer'], ['16-bit counter', '2 capture pulses'], 'Orchid',
+    {accent:'#d3acff', base:'#1c1029', glow:'#513373', surface:'#faf1ff', soft:'#ead9fa', edge:'#bc9ad6', ink:'#382747', text:'#634c72', control:'#68378d'}),
+  'apb-peripheral-registers': look(['APB', 'Peripheral Registers'], ['3 registers', '0–3 wait cycles'], 'Gold',
+    {accent:'#ffda79', base:'#211a09', glow:'#5a4515', surface:'#fff8e5', soft:'#f7e7b6', edge:'#c8ab62', ink:'#382b0f', text:'#5f4e2b', control:'#6c4c0c'}),
+  'i2c-register-controller': look(['I²C', 'Register Controller'], ['7-bit address', '1-byte access'], 'Cobalt',
+    {accent:'#9bb6ff', base:'#10172e', glow:'#283f81', surface:'#eef2ff', soft:'#dce5fd', edge:'#9db0e2', ink:'#1c2d56', text:'#45577d', control:'#254a9c'}),
+  'dual-clock-fifo': look(['Dual-Clock', 'FIFO'], ['2 clocks', '8-byte queue'], 'Lime',
+    {accent:'#caf078', base:'#18220b', glow:'#465c19', surface:'#f7fbe8', soft:'#e9f3c8', edge:'#abc071', ink:'#293614', text:'#4c5a2c', control:'#41630e'}),
+  'tile-video-controller': look(['Tile Video', 'Controller'], ['640 × 480 pixels', '8 × 6 tiles'], 'Fuchsia',
+    {accent:'#ffa7df', base:'#240b1d', glow:'#712b5c', surface:'#fff0f8', soft:'#f6dced', edge:'#d69bc3', ink:'#4c2040', text:'#744766', control:'#8c2d6b'}),
+  'direct-mapped-read-cache': look(['Direct-Mapped', 'Read Cache'], ['4 cache lines', '4 bytes per line'], 'Glacier',
+    {accent:'#83e6f0', base:'#0a1d24', glow:'#205365', surface:'#ebf9fd', soft:'#d4eff6', edge:'#92c0cf', ink:'#193946', text:'#3d5964', control:'#126173'}),
+  'three-stage-4-bit-cpu': look(['Three-Stage', '4-Bit CPU'], ['3 pipeline stages', '4-bit accumulator'], 'Graphite',
+    {accent:'#e3e8ed', base:'#181b20', glow:'#414752', surface:'#f1f3f5', soft:'#dfe3e8', edge:'#a4aeb9', ink:'#242b34', text:'#495461', control:'#3d485a'}),
+  'spi-sensor-telemetry-hub': look(['SPI Sensor', 'Telemetry Hub'], ['SPI input / UART output', '8-byte FIFO'], 'Ruby',
+    {accent:'#ff9eaa', base:'#280e15', glow:'#722839', surface:'#351a23', soft:'#4d2532', edge:'#93596a', ink:'#fff1f3', text:'#f0c1c8', control:'#ff9eaa', dark:true}),
+};
+
+function themeProperties(colors) {
+  return Object.entries(colors).filter(([key]) => key !== 'dark').map(([key, value]) => `--demo-${key}:${value}`).join(';');
+}
+
+function renderPage(lab, workbench) {
+  const {title:[start, accent], specs, colors} = catalogue[lab.id];
+  return {
+    title: `${lab.title}`,
+    html: `<div class="gallery-app${colors.dark ? ' gallery-dark-workbench' : ''}" style="${themeProperties(colors)}">
+      <header class="preview-topbar"><div class="preview-shell preview-identity">
+        <div class="preview-brand"><span class="preview-monogram" aria-hidden="true">T</span><span>${galleryName}</span></div>
+        <span class="preview-state">Ngô Quốc Thịnh</span>
+      </div></header>
+      <main class="preview-shell">
+        <header class="preview-hero">
+          <div><p class="preview-kicker">Digital IC Design <span>/</span> ${lab.topic}</p>
+            <h1 id="lab-title" tabindex="-1">${start} <em>${accent}</em></h1>
+            <p class="preview-lede">${lab.summary}</p></div>
+          <ul class="preview-specs" aria-label="Circuit specifications">${specs.map(spec => `<li>${spec}</li>`).join('')}</ul>
+        </header>
+        
+        ${workbench}${renderRecordedTrace()}
+        <footer class="page-footer">Live controls use a browser model. The recorded samples come from RTL simulation. <a href="https://github.com/Thinh-2149/${lab.id}">Source on GitHub</a></footer>
+      </main>
+    </div>`,
+  };
+}
+
+const node = document.querySelector('#app');
+const hex = (n, digits = 2) => '0x' + Number(n).toString(16).toUpperCase().padStart(digits, '0');
+const bits = (n, width) => Number(n).toString(2).padStart(width, '0');
+const int = (value, min, max) => Math.max(min, Math.min(max, Math.trunc(Number(value) || 0)));
+const seq = n => Array.from({length:n}, (_, i) => i);
+const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const btn = (action, label, kind = '') => `<button type="button" class="${kind}" data-act="${action}">${label}</button>`;
+const picked = (action, label, selected) => `<button type="button" data-act="${action}" aria-pressed="${selected}">${label}</button>`;
+const field = (id, label, value, min, max, step = 1, type = 'number') => `<label for="${id}">${label}<input id="${id}" data-change="${id}" type="${type}" value="${value}" min="${min}" max="${max}" step="${step}"></label>`;
+const select = (id, label, val, options) => `<label for="${id}">${label}<select id="${id}" data-change="${id}">${options.map(([v,l])=>`<option value="${v}" ${v==val?'selected':''}>${l}</option>`).join('')}</select></label>`;
+const group = (...items) => `<div class="controls">${items.join('')}</div>`;
+const stat = (label,value,note = '') => `<div class="stat"><span>${label}</span><strong>${value}</strong>${note ? `<small>${note}</small>` : ''}</div>`;
+const status = (label, kind='') => `<span class="status ${kind}">${label}</span>`;
+const section = (label, content, cls = '') => `<section class="panel ${cls}"><h2>${label}</h2>${content}</section>`;
+const table = (headers, rows, cls='') => `<div class="table-wrap"><table class="${cls}"><thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const presets = (...labels) => `<div class="presets" aria-label="Scenarios"><span>Try a scenario</span>${labels.map((label,i)=>btn('preset'+i,label)).join('')}</div>`;
+const rows = (items, render, fallback = 'Run a scenario to populate this view.') => items.length ? items.map(render).join('') : `<p class="muted">${fallback}</p>`;
+
+// The labs run deterministic browser models for concept review.
+const states = labs.map(lab => lab.create());
+let selected = Math.max(0, labs.findIndex(lab => lab.id === location.hash.slice(1)));
+let refresh = null;
+let pressedControl = false;
+function renderWorkbench(lab, s) {
+  const message = esc(s.message || 'Choose a scenario or use the controls to explore.');
+  return `<article class="lab ${lab.id} ${lab.theme}" aria-labelledby="lab-title">${lab.view(s)}<footer class="lab-footer"><span role="status" aria-live="polite">${message}</span>${btn('reset','Reset lab','quiet')}</footer></article>`;
+}
+function render(focus = '') {
+  clearTimeout(refresh);
+  refresh = null;
+  const lab = labs[selected];
+  const s = states[selected];
+  const page = renderPage(lab, renderWorkbench(lab, s));
+  document.title = page.title;
+  node.innerHTML = page.html;
+  if (focus) node.querySelector(focus)?.focus({preventScroll:true});
+  if (lab.paint) lab.paint(s);
+}
+function chooseFromHash() {
+  const index = labs.findIndex(lab => lab.id === location.hash.slice(1));
+  if (index !== -1 && index !== selected) {
+    selected = index;
+    render();
+    const heading = document.querySelector('#lab-title');
+    heading.focus({preventScroll:true});
+    heading.scrollIntoView({block:'nearest'});
+  }
+}
+node.addEventListener('click', e => {
+  const control = e.target.closest('[data-act]');
+  if (!control || control.disabled) return;
+  const name = control.dataset.act;
+  const lab = labs[selected];
+  if (name === 'reset') states[selected] = lab.create();
+  else lab.act(states[selected],name);
+  render(`[data-act="${name}"]`);
+});
+node.addEventListener('change', e => {
+  const name = e.target.dataset.change;
+  if (!name) return;
+  labs[selected].change(states[selected],name,e.target.value);
+  const renderField = () => render(document.activeElement?.dataset.change ? `[data-change="${document.activeElement.dataset.change}"]` : '');
+  clearTimeout(refresh);
+  refresh = setTimeout(function update() {
+    if (pressedControl) refresh = setTimeout(update,80);
+    else renderField();
+  },80);
+});
+node.addEventListener('pointerdown', e => { pressedControl = !!e.target.closest('button,a,canvas'); });
+for (const type of ['pointerup','pointercancel']) window.addEventListener(type, () => { pressedControl = false; });
+window.addEventListener('blur', () => { pressedControl = false; });
+window.addEventListener('hashchange',chooseFromHash);
+render();
+
+</script></body></html>
